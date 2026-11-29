@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createApplication, deleteApplication, getAllApplications, getApplicationById, updateApplicationDetails } from "./services/applications";
 import { addInterviewFeedback, getInterviewsForApplication, scheduleInterview } from "./services/interview";
 
-const mcpServer = new FastMCP({ name: "job-portal", version: "1.0.0" });
+const mcpServer = new FastMCP({ name: "job-pilot", version: "1.0.0" });
 
 
 //createApplication tool
