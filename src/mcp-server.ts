@@ -10,21 +10,20 @@ const mcpServer = new FastMCP({ name: "job-portal", version: "1.0.0" });
 mcpServer.tool(
   {
     name: "create-application",
-    description: "Create a new application for job stuff",
-
+    description: "Creates a new job application record.",
     input: z.object({
-      company: z.string().describe("The company name of the application"),
-      role: z.string().describe("The role to apply"),
-      status: z.enum(["applied", "screening", "interview", "offer", "rejected", "withdrawn"]).optional().describe("The status of application"),
-      salary: z.string().optional().describe("the salary of the application"),
-      location: z.string().optional().describe("The company location"),
-      jobUrl: z.string().optional().describe("The joburl of the application"),
-      notes: z.string().optional().describe("The important notes about the application")
+      company: z.string().describe("Company name"),
+      role: z.string().describe("Job title or role"),
+      status: z.enum(["applied", "screening", "interview", "offer", "rejected", "withdrawn"]).optional().describe("Current status"),
+      salary: z.string().optional().describe("Salary details"),
+      location: z.string().optional().describe("Job location"),
+      jobUrl: z.string().optional().describe("Link to job posting"),
+      notes: z.string().optional().describe("Additional notes")
     }),
   },
   async ({ company, role, status, salary, location, jobUrl, notes }) => {
     const newApplication = await createApplication({ 
-      company, role, status, salary, location, jobUrl,notes 
+      company, role, status, salary, location, jobUrl, notes 
     });
     return {
       message: "Application created successfully",
@@ -35,46 +34,43 @@ mcpServer.tool(
 
 
 // getApplications tool
-  mcpServer.tool(
-    {
-  name:"get-applications",
-  description:"Get all the related applications",
-},async()=>{
+mcpServer.tool(
+  {
+    name: "get-applications",
+    description: "Retrieves a list of all job applications.",
+  },
+  async () => {
     const applications = await getAllApplications();
-
-    return{
-        message:"Fetched all applications",
+    return {
+        message: "Fetched all applications",
         applications
     }
-}
+  }
 )
 
 //getApplicationById tool
 mcpServer.tool(
-    {
-      name:"get-application",
-      description:"Get application based on id",
-      input:z.object({
-      id:z.string().describe("The id parmater for fetch Application based on id")
-      }),
-     
-    },
-
-    async ({id})=>{
-        const applications = await getApplicationById(id);
-        return{
-            message:"Application Fetched",
-            applications
-        }
+  {
+    name: "get-application",
+    description: "Fetches details of a specific application by its ID.",
+    input: z.object({
+      id: z.string().describe("Application ID")
+    }),
+  },
+  async ({ id }) => {
+    const application = await getApplicationById(id);
+    return {
+        message: "Application fetched",
+        application
     }
-    
+  }
 )
 
 //updateApplication Tool
 mcpServer.tool(
   {
     name: "update-application",
-    description: "Update application details",
+    description: "Updates the details of an existing application.",
     input: z.object({
       id: z.string().describe("Application ID"),
       company: z.string().optional().describe("Company name"),
@@ -94,34 +90,33 @@ mcpServer.tool(
 
 
 // delete-application tool
-mcpServer.tool({
-    name:"delete-application",
-    description:"Delete applications",
+mcpServer.tool(
+  {
+    name: "delete-application",
+    description: "Deletes an application record permanently.",
     input: z.object({
-    id: z.string().describe("Application ID")
+      id: z.string().describe("Application ID")
     })
-
-},async({id})=>{
+  },
+  async ({ id }) => {
     const application = await deleteApplication(id);
-
     return {
-        message:"Application deleted successfully",
+        message: "Application deleted successfully",
         application
     }
-}
-
+  }
 )
 
 // schedule-interview 
 mcpServer.tool(
   {
     name: "schedule-interview",
-    description: "Schedule a new interview round for an application",
+    description: "Schedules a new interview round for an application.",
     input: z.object({
-      applicationId: z.string().describe("The ID of the application"),
-      round: z.string().describe("Interview round (e.g., DSA, System Design, HR)"),
-      scheduledAt: z.string().optional().describe("Date and time of interview (ISO format)"),
-      feedback: z.string().optional().describe("Any initial feedback"),
+      applicationId: z.string().describe("Application ID"),
+      round: z.string().describe("Interview round (e.g., DSA, HR)"),
+      scheduledAt: z.string().optional().describe("Date and time (ISO format)"),
+      feedback: z.string().optional().describe("Initial feedback"),
     }),
   },
   async ({ applicationId, round, scheduledAt, feedback }) => {
@@ -138,15 +133,13 @@ mcpServer.tool(
   }
 );
 
-
-
 // get-interviews
 mcpServer.tool(
   {
     name: "get-interviews",
-    description: "Get all interviews scheduled for a specific application",
+    description: "Lists all interviews for a specific application.",
     input: z.object({
-      applicationId: z.string().describe("The ID of the application"),
+      applicationId: z.string().describe("Application ID"),
     }),
   },
   async ({ applicationId }) => {
@@ -162,10 +155,10 @@ mcpServer.tool(
 mcpServer.tool(
   {
     name: "add-interview-feedback",
-    description: "Add or update feedback for a specific interview",
+    description: "Adds or updates feedback for a specific interview.",
     input: z.object({
-      id: z.string().describe("The ID of the interview"),
-      feedback: z.string().describe("The feedback text"),
+      id: z.string().describe("Interview ID"),
+      feedback: z.string().describe("Feedback text"),
     }),
   },
   async ({ id, feedback }) => {
