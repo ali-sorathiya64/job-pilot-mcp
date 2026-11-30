@@ -1,5 +1,4 @@
 node_modules
 .env
 /src/test.ts
-/src/client.ts
 .env.example
