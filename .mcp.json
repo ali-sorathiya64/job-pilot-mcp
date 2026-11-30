@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "job-pilot-mcp": {
+      "command": "npx",
+      "args": [
+        "tsx",
+        "C:\\Users\\HP\\mcp-project\\src\\mcp-server.ts"
+      ]
+    }
+  }
+}
