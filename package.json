@@ -23,11 +23,13 @@
     "@langchain/mcp-adapters": "^2.0.3",
     "@langchain/openai": "^1.8.5",
     "@prefecthq/fastmcp-ts": "^1.15.0",
+    "@types/node-cron": "^3.0.11",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "langchain": "^1.6.8",
     "marked": "^18.3.0",
     "marked-terminal": "^8.0.1",
+    "node-cron": "^4.6.0",
     "postgres": "^4.1.1",
     "zod": "^4.6.7"
   },
