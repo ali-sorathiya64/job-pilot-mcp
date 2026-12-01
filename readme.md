@@ -1,197 +1,303 @@
 
+<div align="center">
+
 # JobPilot
 
-**AI-Powered Job Application Tracker using MCP & LangGraph**
+### Your job search, connected.
+
+**An AI-powered job application tracker built with Model Context Protocol and LangGraph.**
+
+<br/>
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![MCP](https://img.shields.io/badge/MCP-Model_Context_Protocol-635BFF?style=flat-square)](https://modelcontextprotocol.io/)
+[![MCP](https://img.shields.io/badge/MCP-Model_Context_Protocol-6859D9?style=flat-square)](https://modelcontextprotocol.io/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square&logo=langchain&logoColor=white)](https://www.langchain.com/langgraph)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-JobPilot brings job applications, interview tracking, and follow-ups into one place. It uses a custom MCP server to expose database operations as tools for LLM clients, alongside a LangGraph agent that manages everything through natural language.
+<br/>
 
-It also includes a scheduled background process for application reminders, Discord notifications, and Google Calendar events.
+[Architecture](#architecture) · [Features](#what-it-does) · [Setup](#getting-started) · [Claude Desktop](#claude-desktop)
+
+</div>
+
+---
+
+## Overview
+
+JobPilot is a small job-tracking system with an AI interface.
+
+Instead of manually managing application records, you can ask an LLM to create applications, update statuses, retrieve interview details, and manage feedback through MCP tools.
+
+The project combines three pieces:
+
+- **MCP Server** — exposes job application and interview operations as tools.
+- **LangGraph Agent** — connects an LLM to those tools and supports conversational interaction.
+- **Automation** — checks application activity, sends Discord notifications, and integrates with Google Calendar.
 
 ## Architecture
 
+The system is divided into three parts: client interfaces, the JobPilot runtime, and external services.
+
 ```mermaid
 flowchart TB
-    subgraph Clients["Clients"]
-        Claude["Claude Desktop"]
-        Cursor["Cursor"]
-        Terminal["Terminal / CLI"]
+    %% CLIENT LAYER
+    subgraph CLIENTS["01 / CLIENTS"]
+        direction LR
+        CLAUDE["Claude Desktop"]
+        CURSOR["Cursor"]
+        CLI["Terminal Agent"]
     end
 
-    subgraph JobPilot["JobPilot"]
-        MCP["MCP Server<br/>FastMCP · 8 Tools"]
+    %% APPLICATION LAYER
+    subgraph CORE["02 / JOBPILOT"]
+        direction TB
 
-        subgraph Tools["MCP Tool Groups"]
-            AppTools["Applications<br/>Create · Read · Update · Delete"]
-            InterviewTools["Interviews<br/>Schedule · Retrieve · Feedback"]
+        subgraph AI["AI RUNTIME"]
+            direction LR
+            AGENT["LangGraph Agent<br/>Groq LLM"]
+            MEMORY[("MemorySaver<br/>Conversation State")]
+            ADAPTER["MCP Adapter"]
+            AGENT <--> MEMORY
+            AGENT <--> ADAPTER
         end
 
-        Agent["LangGraph Agent<br/>Groq LLM · MemorySaver"]
-        Adapter["MCP Adapter"]
-        Cron["Cron Scheduler<br/>Daily at 9:00 AM"]
-        Services["Service Layer<br/>Applications & Interviews"]
+        subgraph MCP["TOOL RUNTIME"]
+            SERVER["FastMCP Server<br/>job-pilot"]
+
+            subgraph GROUPS["EXPOSED TOOLS"]
+                direction LR
+                APPS["Application Tools<br/>Create · Read · Update<br/>Delete · List"]
+                INTERVIEWS["Interview Tools<br/>Schedule · Retrieve<br/>Feedback"]
+            end
+
+            SERVER --> APPS
+            SERVER --> INTERVIEWS
+        end
+
+        subgraph SERVICES["BUSINESS LOGIC"]
+            direction LR
+            APP_SERVICE["Application Service"]
+            INTERVIEW_SERVICE["Interview Service"]
+        end
+
+        CRON["Daily Scheduler<br/>node-cron · 09:00"]
     end
 
-    subgraph Database["Data Layer"]
-        Drizzle["Drizzle ORM"]
+    %% DATA LAYER
+    subgraph DATA["03 / DATA"]
+        direction LR
+        ORM["Drizzle ORM"]
         DB[("PostgreSQL")]
+        ORM <--> DB
     end
 
-    subgraph Integrations["External Integrations"]
-        Discord["Discord Webhooks"]
-        Google["Google Calendar API"]
+    %% EXTERNAL SERVICES
+    subgraph EXTERNAL["04 / INTEGRATIONS"]
+        direction LR
+        GROQ["Groq API"]
+        DISCORD["Discord Webhook"]
+        GOOGLE["Google Calendar API"]
     end
 
-    Claude <-->|"MCP · stdio"| MCP
-    Cursor <-->|"MCP · stdio"| MCP
+    %% CLIENT CONNECTIONS
+    CLAUDE <-->|"MCP / stdio"| SERVER
+    CURSOR <-->|"MCP / stdio"| SERVER
+    CLI --> AGENT
 
-    Terminal --> Agent
-    Agent <--> Adapter
-    Adapter <-->|"MCP · stdio"| MCP
+    %% AGENT CONNECTION
+    AGENT <-->|"Tool discovery & execution"| ADAPTER
+    ADAPTER <-->|"MCP / stdio"| SERVER
+    AGENT <-->|"Inference"| GROQ
 
-    MCP --> AppTools
-    MCP --> InterviewTools
-    AppTools --> Services
-    InterviewTools --> Services
+    %% TOOL EXECUTION
+    APPS --> APP_SERVICE
+    INTERVIEWS --> INTERVIEW_SERVICE
 
-    Services --> Drizzle
-    Drizzle <--> DB
+    APP_SERVICE --> ORM
+    INTERVIEW_SERVICE --> ORM
 
-    Cron --> Adapter
-    Cron -->|"Application alerts"| Discord
-    Cron -->|"Interview events"| Google
+    %% AUTOMATION
+    CRON -->|"Read applications via MCP"| ADAPTER
+    CRON -->|"Follow-up alerts"| DISCORD
+    CRON -->|"Interview events"| GOOGLE
 
-    style JobPilot fill:#eaf2ff,stroke:#3979d8,stroke-width:1px
-    style Database fill:#e9f7ef,stroke:#27965b,stroke-width:1px
-    style Integrations fill:#fff7e8,stroke:#d69b35,stroke-width:1px
+    %% STYLING
+    classDef client fill:#172554,stroke:#3B82F6,color:#DBEAFE
+    classDef agent fill:#312E81,stroke:#818CF8,color:#E0E7FF
+    classDef server fill:#164E63,stroke:#22D3EE,color:#CFFAFE
+    classDef service fill:#27272A,stroke:#71717A,color:#FAFAFA
+    classDef database fill:#14532D,stroke:#4ADE80,color:#DCFCE7
+    classDef external fill:#422006,stroke:#FBBF24,color:#FEF3C7
+    classDef automation fill:#581C87,stroke:#C084FC,color:#F3E8FF
+
+    class CLAUDE,CURSOR,CLI client
+    class AGENT,MEMORY,ADAPTER agent
+    class SERVER,APPS,INTERVIEWS server
+    class APP_SERVICE,INTERVIEW_SERVICE service
+    class ORM,DB database
+    class GROQ,DISCORD,GOOGLE external
+    class CRON automation
+
+    style CLIENTS fill:#0F172A,stroke:#334155,color:#CBD5E1
+    style CORE fill:#111827,stroke:#475569,color:#E2E8F0
+    style AI fill:#1E1B4B,stroke:#6366F1,color:#E0E7FF
+    style MCP fill:#083344,stroke:#0891B2,color:#CFFAFE
+    style GROUPS fill:#164E63,stroke:#0891B2,color:#CFFAFE
+    style SERVICES fill:#18181B,stroke:#71717A,color:#E4E4E7
+    style DATA fill:#052E16,stroke:#16A34A,color:#DCFCE7
+    style EXTERNAL fill:#422006,stroke:#D97706,color:#FEF3C7
 ```
 
-## Tech Stack
+### How it works
 
-| Category | Technologies |
-|---|---|
-| Runtime & Language | Node.js, TypeScript |
-| MCP Server | `@prefecthq/fastmcp-ts` |
-| AI Agent | LangGraph, Groq API |
-| MCP Integration | `@langchain/mcp-adapters` |
-| LLM | Llama 3.3 70B (Groq) |
-| Database | PostgreSQL |
-| ORM | Drizzle ORM |
-| Notifications | Discord Webhooks |
-| Calendar | Google Calendar API |
-| Containerization | Docker, Docker Compose |
+1. A client sends a request through MCP or the terminal-based AI agent.
+2. The LangGraph agent interprets the request and selects an appropriate tool.
+3. The MCP adapter discovers and invokes tools exposed by the FastMCP server.
+4. The server delegates the operation to the corresponding service.
+5. Drizzle ORM executes the database operation against PostgreSQL.
+6. The result is returned to the client through the MCP connection.
 
-## Features
+The scheduled process also uses the MCP adapter to retrieve applications and handles notifications and calendar integrations separately.
 
-### 1. MCP Server
+## What it does
 
-A custom MCP server built with FastMCP exposes 8 tools for managing job applications and interviews.
+### Application management
 
-**Application Management — 5 Tools**
+Five MCP tools handle the application lifecycle.
 
-| Tool | Description |
-|---|---|
-| `create-application` | Add a new job application. |
-| `get-applications` | Retrieve all applications. |
-| `get-application` | Retrieve an application by ID. |
-| `update-application` | Update application details or status. |
-| `delete-application` | Delete an application. |
+| Tool | Operation |
+|:--|:--|
+| `create-application` | Create an application with company, role, salary and other details |
+| `get-applications` | Retrieve all applications |
+| `get-application` | Find an application using its ID |
+| `update-application` | Modify application details or status |
+| `delete-application` | Remove an application |
 
-**Interview Management — 3 Tools**
+Supported application statuses:
 
-| Tool | Description |
-|---|---|
-| `schedule-interview` | Schedule an interview round. |
-| `get-interviews` | Retrieve interviews for an application. |
-| `add-interview-feedback` | Add or update interview feedback. |
+`applied` · `screening` · `interview` · `offer` · `rejected` · `withdrawn`
 
-### 2. LangGraph AI Agent
+### Interview tracking
 
-Interact with your job application database without writing SQL or manually calling tools.
+Three additional tools handle interview records.
 
-- Connects to the MCP server using `@langchain/mcp-adapters`.
-- Uses Groq API for LLM inference.
-- Uses LangGraph's `MemorySaver` for conversational context.
-- Automatically selects the appropriate MCP tools based on user requests.
+| Tool | Operation |
+|:--|:--|
+| `schedule-interview` | Create an interview round linked to an application |
+| `get-interviews` | Retrieve interview rounds for an application |
+| `add-interview-feedback` | Add or update interview feedback |
 
-Example prompts:
+Each interview is associated with its parent application through a PostgreSQL foreign key.
 
-- "Add my latest application at Google for Backend Developer."
-- "Show all applications where the status is interview."
-- "Update my application at Amazon to rejected."
-- "What interviews do I have scheduled?"
-- "Add feedback to my last technical interview."
+### Conversational AI
 
-### 3. Claude Desktop Integration
+The LangGraph agent provides a natural language interface over the MCP tools.
 
-JobPilot works as an MCP server that can be connected directly to Claude Desktop.
+**Example interactions**
 
-- Uses stdio transport.
-- Exposes all 8 registered tools.
-- Allows Claude to interact with application and interview records through natural language.
+```text
+You:
+Add an application at Google for Backend Developer.
+The salary is 12 LPA and the location is Bangalore.
 
-### 4. Automated Cron Jobs
+Agent:
+Application created successfully.
+```
 
-A background scheduler handles routine application checks and notifications.
+```text
+You:
+Show me all applications currently in the interview stage.
 
-- Runs daily at 9:00 AM.
-- Identifies applications that have remained in `applied` status for 7 or more days.
-- Sends follow-up reminders through Discord Webhooks.
-- Detects applications currently in the interview stage.
-- Creates corresponding Google Calendar events.
+Agent:
+Here are your applications with interview status...
+```
+
+```text
+You:
+Add feedback to my technical interview.
+
+Agent:
+Which interview would you like to update?
+```
+
+The agent uses `MemorySaver` with a session thread ID to maintain conversational context during its session.
+
+### Background automation
+
+The project includes a separate scheduled process built with `node-cron`.
+
+| Task | Behaviour |
+|:--|:--|
+| Daily check | Runs at 9:00 AM |
+| Follow-up detection | Finds applications pending for at least 7 days |
+| Discord notifications | Sends a daily application digest |
+| Calendar integration | Creates Google Calendar events for applications in interview status |
+
+The scheduler also performs an initial check when started.
+
+## Under the hood
+
+### Database design
+
+JobPilot uses two primary tables.
+
+```mermaid
+erDiagram
+    APPLICATIONS ||--o{ INTERVIEWS : has
+
+    APPLICATIONS {
+        uuid id PK
+        text company
+        text role
+        enum status
+        date applied_at
+        text salary
+        text location
+        text job_url
+        text notes
+        timestamp created_at
+    }
+
+    INTERVIEWS {
+        uuid id PK
+        uuid application_id FK
+        text round
+        timestamp scheduled_at
+        text feedback
+        timestamp created_at
+    }
+```
+
+**Relationship:** One application can have multiple interview rounds. Deleting an application also deletes its associated interview records through the foreign key cascade.
+
+### Technology choices
+
+| Layer | Technology | Responsibility |
+|:--|:--|:--|
+| Runtime | Node.js + TypeScript | Application runtime |
+| MCP | FastMCP | Tool registration and server |
+| Agent | LangGraph | Agent execution and memory |
+| LLM | Groq API | Model inference |
+| Integration | MCP Adapter | Connecting agent to MCP tools |
+| Persistence | PostgreSQL | Application and interview records |
+| ORM | Drizzle | Database queries and migrations |
+| Scheduler | node-cron | Scheduled application checks |
+| Notifications | Discord Webhooks | Application alerts |
+| Calendar | Google Calendar API | Calendar event creation |
+| Infrastructure | Docker | Database containerization |
 
 ## Getting Started
 
-### Prerequisites
+### Requirements
 
-Make sure you have the following installed:
-
-- Node.js (LTS)
-- npm
+- Node.js and npm
 - Docker and Docker Compose
 - Groq API key
-- Claude Desktop (optional)
+- Google Cloud OAuth credentials (for Calendar integration)
+- Discord Webhook URL (optional)
 
-You'll also need:
-
-- A Discord Webhook URL for notifications.
-- Google Calendar OAuth credentials for calendar integration.
-
-### Environment Variables
-
-Create a `.env` file in the project root:
-
-```env
-DATABASE_URL=postgresql://USER:PASSWORD@localhost:5434/DATABASE
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=llama-3.3-70b-versatile
-DISCORD_WEBHOOK_URL=your_discord_webhook_url
-```
-
-**Google Calendar credentials**
-
-Place the following files in the project root:
-
-```text
-credentials.json
-token.json
-```
-
-- `credentials.json` contains your Google OAuth client credentials.
-- `token.json` is generated after completing the initial OAuth authorization.
-
-The calendar integration uses the Google Calendar API with OAuth 2.0.
-
-> Keep your API keys, OAuth credentials, and token files out of version control.
-
-### Installation
-
-**1. Clone the repository**
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/ali-sorathiya64/JobPilot.git
@@ -199,57 +305,70 @@ git clone https://github.com/ali-sorathiya64/JobPilot.git
 cd JobPilot
 ```
 
-**2. Install dependencies**
+### 2. Install dependencies
 
 ```bash
 npm install
 ```
 
-**3. Configure environment variables**
+### 3. Configure environment
 
-Create the `.env` file and add your PostgreSQL connection string and Groq API key.
+Create a `.env` file in the project root.
 
-**4. Start PostgreSQL**
+```env
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5434/DATABASE
+
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=llama-3.3-70b-versatile
+
+DISCORD_WEBHOOK_URL=your_discord_webhook_url
+```
+
+`GROQ_MODEL` is configurable. The application also has a model fallback in its agent configuration.
+
+### 4. Start PostgreSQL
 
 ```bash
 docker compose up -d
 ```
 
-**5. Run database migrations**
+Make sure the database port and credentials match your `DATABASE_URL`.
+
+### 5. Apply database migrations
 
 ```bash
 npx drizzle-kit migrate
 ```
 
-**6. Start the MCP server**
+### 6. Start JobPilot
+
+Run each process in a separate terminal.
+
+**MCP Server**
 
 ```bash
 npx tsx src/mcp-server.ts
 ```
 
-**7. Start the AI agent**
-
-Open another terminal:
+**LangGraph Agent**
 
 ```bash
 npx tsx src/agent.ts
 ```
 
-**8. Start the automated scheduler**
-
-Open another terminal:
+**Background Scheduler**
 
 ```bash
 npx tsx src/cron/cron.ts
 ```
 
-The cron script performs an initial check when started and schedules subsequent checks for 9:00 AM daily.
+The agent provides an interactive terminal prompt. The MCP server can independently be connected to compatible MCP clients.
 
-## Claude Desktop Setup
+## Claude Desktop
 
-JobPilot can be connected directly to Claude Desktop through its MCP configuration.
+JobPilot can be registered as a local MCP server in Claude Desktop.
 
-Open the Claude Desktop configuration file:
+Open the configuration file:
 
 **Windows**
 
@@ -257,7 +376,7 @@ Open the Claude Desktop configuration file:
 %APPDATA%\Claude\claude_desktop_config.json
 ```
 
-Add the following configuration:
+Add the following:
 
 ```json
 {
@@ -273,52 +392,43 @@ Add the following configuration:
 }
 ```
 
-Replace the project path with your actual absolute directory path.
+Replace the path with your actual project directory.
 
-Restart Claude Desktop after saving the configuration.
+Restart Claude Desktop. The JobPilot tools should now appear in the available MCP tools.
 
-Once connected, you can ask Claude to:
+No separate HTTP server needs to be started for this integration; Claude launches the MCP server through stdio.
 
-- Create and update job applications.
-- Retrieve application details.
-- Track interview rounds.
-- Add interview feedback.
-- Manage your application status.
+## External Integrations
 
-## Database Schema
+<details>
+<summary><strong>Google Calendar setup</strong></summary>
 
-JobPilot currently uses two main tables.
+1. Open the Google Cloud Console.
+2. Create or select a project.
+3. Enable the Google Calendar API.
+4. Configure OAuth consent and create OAuth client credentials.
+5. Download the credentials file as `credentials.json`.
+6. Place it in the project root.
 
-**Applications**
+The initial authorization flow generates `token.json`, which is used for subsequent requests.
 
-| Column | Description |
-|---|---|
-| `id` | Unique application ID (UUID) |
-| `company` | Company name |
-| `role` | Job title |
-| `status` | Current application status |
-| `applied_at` | Application date |
-| `salary` | Expected or listed salary |
-| `location` | Job location |
-| `job_url` | Job posting URL |
-| `notes` | Additional information |
+</details>
 
-**Interviews**
+<details>
+<summary><strong>Discord webhook setup</strong></summary>
 
-| Column | Description |
-|---|---|
-| `id` | Unique interview ID (UUID) |
-| `application_id` | Associated application ID |
-| `round` | Interview round |
-| `scheduled_at` | Interview date and time |
-| `feedback` | Interview feedback |
+1. Open your Discord server settings.
+2. Navigate to Integrations → Webhooks.
+3. Create a webhook and copy its URL.
+4. Add the URL to `DISCORD_WEBHOOK_URL` in `.env`.
 
-Interview records are associated with applications through a foreign key relationship.
+</details>
 
 ## Project Structure
 
 ```text
 JobPilot/
+│
 ├── drizzle/
 │   ├── meta/
 │   └── 0000_brief_katie_power.sql
@@ -347,14 +457,24 @@ JobPilot/
 └── package-lock.json
 ```
 
-## Future Improvements
+## Current Scope
 
-- Add application search and filtering.
-- Support multiple user sessions and persistent agent memory.
-- Add interview reminders based on actual scheduled interview times.
-- Improve application analytics and reporting.
-- Add more integrations with job platforms.
+JobPilot currently focuses on local job application management, conversational tool execution, and basic workflow automation.
+
+Some possible next steps:
+
+- Application filtering and search.
+- Persistent conversation history across restarts.
+- More flexible interview scheduling and reminders.
+- Application analytics and progress summaries.
+- Support for additional MCP clients.
 
 ---
 
-**JobPilot** — Track applications, manage interviews, and stay on top of your job search.
+<div align="center">
+
+**Built to make job tracking a little less manual.**
+
+`JobPilot` · TypeScript · MCP · LangGraph
+
+</div>
