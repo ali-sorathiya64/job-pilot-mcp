@@ -94,6 +94,7 @@ cron.schedule("0 9 * * *", () => {
   runDailyCheck();
 });
 
+
 runDailyCheck();
 
 console.log("Cron job initialized. Waiting for 9:00 AM...");
