@@ -1,5 +1,7 @@
- import fs from "fs";
+import fs from "fs";
 import path from "path";
+import readline from "node:readline/promises"; // Yahan readline import kiya
+import { stdin as input, stdout as output } from "node:process";
 import { google } from "googleapis";
 import { OAuth2Client } from "google-auth-library";
 
@@ -23,15 +25,12 @@ export const getCalendarClient = async () => {
       scope: SCOPES,
     });
     
-    console.log("Authorize this app by visiting this url:", authUrl);
-    const rl = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
+    console.log("\nAuthorize this app by visiting this url:\n", authUrl);
     
-    const code: string = await new Promise((resolve) => {
-      rl.question("Enter the code from that page here: ", (answer: string) => {
-        rl.close();
-        resolve(answer);
-      });
-    });
+    
+    const rl = readline.createInterface({ input, output });
+    const code = await rl.question("\nEnter the code from that page here: ");
+    rl.close();
 
     const { tokens } = await auth.getToken(code);
     auth.setCredentials(tokens);
