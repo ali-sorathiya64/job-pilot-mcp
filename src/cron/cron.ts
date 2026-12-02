@@ -34,7 +34,7 @@ const runDailyCheck = async () => {
 
     if (!getAppsTool) return console.log("Tool not found");
 
-    // LangChain Tool invoke
+   
     const response = await getAppsTool.invoke({});
     const apps = JSON.parse(response as string).applications;
 

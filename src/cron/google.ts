@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import readline from "node:readline/promises"; // Yahan readline import kiya
+import readline from "node:readline/promises"; 
 import { stdin as input, stdout as output } from "node:process";
 import { google } from "googleapis";
 import { OAuth2Client } from "google-auth-library";
