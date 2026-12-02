@@ -1,12 +1,13 @@
 import "dotenv/config";
 import cron from "node-cron";
+import path from "node:path";
 import { MCPAdapter } from "@langchain/mcp-adapters";
 import { getCalendarClient } from "./google";
 
 const DISCORD_WEBHOOK_URL = process.env.DISCORD_WEBHOOK_URL;
 
 const sendDiscordMessage = async (message: string) => {
-  if (!DISCORD_WEBHOOK_URL) return console.log("Discord Webhook URL missing.");
+  if (!DISCORD_WEBHOOK_URL) return console.log("Discord Webhook url missing.");
   await fetch(DISCORD_WEBHOOK_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -22,7 +23,7 @@ const runDailyCheck = async () => {
       "job-pilot": {
         transport: "stdio",
         command: "npx",
-        args: ["tsx", "src/mcp-server.ts"],
+        args: ["tsx", path.resolve("src/mcp-server.ts")],
       },
     },
   });
@@ -33,8 +34,9 @@ const runDailyCheck = async () => {
 
     if (!getAppsTool) return console.log("Tool not found");
 
-    const response = await (adapter as any).callTool("job-pilot_get-applications", {});
-    const apps = JSON.parse(response.content[0].text).applications;
+    // LangChain Tool invoke
+    const response = await getAppsTool.invoke({});
+    const apps = JSON.parse(response as string).applications;
 
     const now = new Date();
     let alertMessage = "**JobPilot Daily Digest**\n\n";
@@ -88,7 +90,6 @@ const runDailyCheck = async () => {
     await adapter.close().catch(() => {});
   }
 };
-
 
 cron.schedule("0 9 * * *", () => {
   runDailyCheck();
