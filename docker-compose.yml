@@ -11,12 +11,7 @@
 #       - POSTGRES_USER: mcp
 #       - POSTGRES_PASSWORD: mcp
 #       - POSTGRES_DB: mcp
-
-#     volumes:
-#       - mcp_pg_data:/var/lib/postgresql/data
-
-# volumes:
-#  mcp_pg_data: 
+ 
  
 
 services:
