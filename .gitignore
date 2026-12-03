@@ -1,7 +1,6 @@
 node_modules
 .env
 /src/test.ts
-.env.example
 credentials.json
 token.json
 daily-digest.txt
