@@ -29,7 +29,6 @@ const run = async () => {
   });
 
   const tools = await adapter.listTools();
-//   console.log(`Loaded ${tools.length} tools`);
 
   console.log("\n=== Job Pilot Assistant ===");
   console.log("Track applications, schedule interviews, add feedback. Type 'q' to quit.");
