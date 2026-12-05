@@ -25,7 +25,7 @@
 
 ## Overview
 
-JobPilot is a small job-tracking system with an AI interface.
+JobPilot is a job-tracking system with an AI interface.
 
 Instead of manually managing application records, you can ask an LLM to create applications, update statuses, retrieve interview details, and manage feedback through MCP tools.
 
