@@ -6,7 +6,7 @@ import { addInterviewFeedback, getInterviewsForApplication, scheduleInterview } 
 const mcpServer = new FastMCP({ name: "job-pilot", version: "1.0.0" });
 
 
-//createApplication tool
+//createapplication tool
 mcpServer.tool(
   {
     name: "create-application",
