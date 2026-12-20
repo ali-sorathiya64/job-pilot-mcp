@@ -10,7 +10,7 @@ const mcpServer = new FastMCP({ name: "job-pilot", version: "1.0.0" });
 mcpServer.tool(
   {
     name: "create-application",
-    description: "Creates a new job application record.",
+    description: "Creates a new job application record",
     input: z.object({
       company: z.string().describe("Company name"),
       role: z.string().describe("Job title or role"),
@@ -37,7 +37,7 @@ mcpServer.tool(
 mcpServer.tool(
   {
     name: "get-applications",
-    description: "Retrieves a list of all job applications.",
+    description: "Retrieve a list of all job applications.",
   },
   async () => {
     const applications = await getAllApplications();
