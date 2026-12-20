@@ -3,7 +3,7 @@ import { createApplicationUsingMCP, getAllApplicationsUsingMCP ,updateApplicatio
 const main = async()=>{
     
 await createApplicationUsingMCP();
-await getAllApplicationsUsingMCP();
+//await getAllApplicationsUsingMCP();
 await updateApplicationDetailsUsingMCP("application-id", "screening", "Application is under screening.");
 }
 
