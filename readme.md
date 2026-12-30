@@ -151,7 +151,7 @@ flowchart TB
 
 ### How it works
 
-1. A client sends a request through MCP or the terminal-based AI agent.
+1. A client sends a request through MCP or the terminal based AI agent.
 2. The LangGraph agent interprets the request and selects an appropriate tool.
 3. The MCP adapter discovers and invokes tools exposed by the FastMCP server.
 4. The server delegates the operation to the corresponding service.
